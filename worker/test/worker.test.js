@@ -82,7 +82,7 @@ function mockFetch(calls) {
 test('full refresh cycle then dashboard API', async () => {
   const calls = [];
   globalThis.fetch = mockFetch(calls);
-  const env = { PE_KV: kv(), AV_API_KEY: 'x', FMP_API_KEY: 'y', AV_CALLS_PER_MIN: '100000', AV_CALLS_PER_RUN: '200', DASHBOARD_TOKEN: 'secret', ALLOWED_ORIGINS: 'https://example.github.io' };
+  const env = { PE_KV: kv(), AV_API_KEY: 'x', FMP_API_KEY: 'y', AV_CALLS_PER_MIN: '100000', AV_CALLS_PER_RUN: '200', DASHBOARD_TOKEN: 'secret', READ_TOKEN: 'reader', ALLOWED_ORIGINS: 'https://example.github.io' };
   await env.PE_KV.put('cfg', JSON.stringify({ version: 1, basket: [{ symbol: 'AAA' }, { symbol: 'ETF1' }], events: [{ date: '2020-03-21', label: 'Weekend event' }] }));
 
   const run = await runRefresh(env);
@@ -94,6 +94,13 @@ test('full refresh cycle then dashboard API', async () => {
 
   const unauth = await worker.fetch(new Request('https://w/api/dashboard'), env, ctx);
   assert.equal(unauth.status, 401);
+
+  // read-only token: GET via header or ?token=, never writes or avcheck
+  assert.equal((await worker.fetch(new Request('https://w/api/dashboard', { headers: { Authorization: 'Bearer reader' } }), env, ctx)).status, 200);
+  assert.equal((await worker.fetch(new Request('https://w/api/status?token=reader'), env, ctx)).status, 200);
+  assert.equal((await worker.fetch(new Request('https://w/api/avcheck?token=reader'), env, ctx)).status, 401);
+  assert.equal((await worker.fetch(new Request('https://w/api/refresh', { method: 'POST', headers: { Authorization: 'Bearer reader' } }), env, ctx)).status, 401);
+  assert.equal((await worker.fetch(new Request('https://w/api/dashboard?token=secret'), env, ctx)).status, 401);
 
   const res = await worker.fetch(new Request('https://w/api/dashboard', { headers: { Authorization: 'Bearer secret', Origin: 'https://example.github.io' } }), env, ctx);
   assert.equal(res.status, 200);

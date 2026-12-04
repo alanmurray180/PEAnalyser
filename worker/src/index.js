@@ -1,5 +1,6 @@
 // PE Analyser API — Cloudflare Worker
-// Secrets (wrangler secret put): AV_API_KEY, FMP_API_KEY, DASHBOARD_TOKEN (optional but recommended)
+// Secrets (wrangler secret put): AV_API_KEY, FMP_API_KEY, DASHBOARD_TOKEN (optional but recommended),
+// READ_TOKEN (optional, read-only access for scheduled tasks)
 
 import { loadConfig, saveConfig, loadState, kvGet, runRefresh, rebuildBase, symbolDetail, cfgNum } from './store.js';
 import { Budget, fetchQuotes, avDiagnose } from './providers.js';
@@ -24,14 +25,22 @@ function corsHeaders(env, req) {
 const json = (data, status, cors) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
 
-function authorised(env, req) {
+const sameStr = (a, b) => {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+};
+
+// DASHBOARD_TOKEN: full access. READ_TOKEN (optional): GET-only, for scheduled tasks and other readers;
+// may also be passed as ?token= for tools that cannot set headers.
+function authorised(env, req, url, path) {
   if (!env.DASHBOARD_TOKEN) return true;
   const h = req.headers.get('Authorization') || '';
-  const tok = h.startsWith('Bearer ') ? h.slice(7) : '';
-  if (tok.length !== env.DASHBOARD_TOKEN.length) return false;
-  let diff = 0;
-  for (let i = 0; i < tok.length; i++) diff |= tok.charCodeAt(i) ^ env.DASHBOARD_TOKEN.charCodeAt(i);
-  return diff === 0;
+  const tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (sameStr(tok, env.DASHBOARD_TOKEN)) return true;
+  if (!env.READ_TOKEN || req.method !== 'GET' || path === '/api/avcheck') return false;
+  return sameStr(tok, env.READ_TOKEN) || sameStr((url.searchParams.get('token') || '').trim(), env.READ_TOKEN);
 }
 
 async function liveQuotes(env, symbols) {
@@ -86,7 +95,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, '');
     if (path === '' || path === '/api/health') return json({ ok: true, service: 'pe-analyser' }, 200, cors);
     if (!path.startsWith('/api/')) return json({ error: 'not found' }, 404, cors);
-    if (!authorised(env, req)) return json({ error: 'unauthorised' }, 401, cors);
+    if (!authorised(env, req, url, path)) return json({ error: 'unauthorised' }, 401, cors);
 
     try {
       if (req.method === 'GET' && path === '/api/dashboard') return json(await dashboard(env, ctx), 200, cors);

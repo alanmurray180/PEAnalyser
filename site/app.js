@@ -17,6 +17,15 @@ const S = {
   loading: false,
 };
 
+// One-time link setup: https://…/#token=XXX[&api=https://…] saves to this browser, then strips the hash.
+(function hashSetup() {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (!h.has('token') && !h.has('api')) return;
+  if (h.has('token')) { S.token = h.get('token').trim(); LS.set('token', S.token); }
+  if (h.has('api')) { S.apiBase = h.get('api').trim(); LS.set('apiBase', S.apiBase); }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+})();
+
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (x, dp = 1) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : x.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }));

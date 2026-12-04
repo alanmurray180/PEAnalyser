@@ -45,6 +45,7 @@ npx wrangler kv namespace create PE_KV        # paste the id into wrangler.toml
 npx wrangler secret put AV_API_KEY
 npx wrangler secret put FMP_API_KEY
 npx wrangler secret put DASHBOARD_TOKEN       # any long random string; you type it into the dashboard once
+npx wrangler secret put READ_TOKEN            # optional: read-only token for scheduled tasks / other readers
 npx wrangler deploy
 ```
 
@@ -63,6 +64,13 @@ Optional: connect the repo in Cloudflare (Workers → Settings → Builds, root 
 2. Repo → Settings → Pages → Source: **GitHub Actions**.
 3. Push to `main`. `.github/workflows/pages.yml` publishes `site/`.
 4. Open the page, click **Settings** and enter the `DASHBOARD_TOKEN`. It is stored in that browser only.
+5. Or open `https://<you>.github.io/PEAnalyser/#token=<TOKEN>` once: the page saves the token in that browser and removes it from the address bar.
+
+### Automated readers (e.g. a Claude scheduled task)
+
+Set `READ_TOKEN`. It allows GET routes only (no basket/event changes, no refreshes, no AV key test). Either:
+- browser: open the page with `#token=<READ_TOKEN>`;
+- direct API: `GET <worker>/api/dashboard` with `Authorization: Bearer <READ_TOKEN>`, or `?token=<READ_TOKEN>` where headers can't be set.
 
 ### 3. First load
 
@@ -81,7 +89,7 @@ The cron runs every 5 minutes. Each run is time-boxed to `RUN_SECONDS` (20 s), b
 
 If actuals and estimates end up coming from different providers, the row is flagged, because GAAP and adjusted bases differ.
 
-## API (all routes need `Authorization: Bearer <DASHBOARD_TOKEN>` if set)
+## API (all routes need `Authorization: Bearer <DASHBOARD_TOKEN>` if set; GET routes also accept `READ_TOKEN`)
 
 | Method | Path | |
 |---|---|---|
