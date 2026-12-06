@@ -24,6 +24,11 @@
   <main>
     <section class="tiles" id="tiles" aria-label="Basket summary"></section>
 
+    <details class="card insights" id="insights" open>
+      <summary><h2>Key observations</h2><span class="muted">Trends and outliers, computed from the live data · stocks unless stated · point-in-time EPS</span></summary>
+      <ul id="insights-list" class="insights-list"><li class="muted">Loading…</li></ul>
+    </details>
+
     <section class="controls" aria-label="View options">
       <div class="seg" data-key="metric" role="group" aria-label="Metric">
         <button data-v="both">Both</button><button data-v="ttm">Trailing</button><button data-v="ntm">Forward</button>

@@ -1,5 +1,7 @@
 // PE Analyser front end — static, no build step. Talks to the Cloudflare Worker API.
 
+import { buildInsights } from './insights.js';
+
 const CFG = window.PE_CONFIG || {};
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('pe.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -181,6 +183,7 @@ function render() {
   setStatus(bits.join(' · '), lr?.stoppedBy === 'rate-limit' || !lr);
   document.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(S.opts[seg.dataset.key] === b.dataset.v))));
   renderTiles();
+  renderInsights();
   renderTable();
   renderManage();
   $('#legend-note').innerHTML =
@@ -203,6 +206,24 @@ function renderTiles() {
   tiles.push(['Median implied EPS growth', null, 'NTM vs TTM', g]);
   $('#tiles').innerHTML = tiles
     .map(([k, v, s, pct]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${pct !== undefined ? fmtPct(pct) : v === null ? '–' : fmt(v) + '×'}</div><div class="s">${esc(s)}</div></div>`)
+    .join('');
+}
+
+function renderInsights() {
+  const items = buildInsights(S.data);
+  const el = $('#insights-list');
+  if (!items.length) { el.innerHTML = '<li class="muted">Observations appear once enough symbols have loaded.</li>'; return; }
+  const known = new Set((S.data?.rows || []).map((r) => r.symbol));
+  el.innerHTML = items
+    .map((it) => {
+      let t = esc(it.text);
+      for (const sym of new Set(it.syms)) {
+        if (!known.has(sym)) continue;
+        const re = new RegExp(`(?<![A-Za-z0-9-])${sym.replace(/[-^]/g, '\\$&')}(?![A-Za-z0-9-])`, 'g');
+        t = t.replace(re, `<button type="button" class="symlink" data-sym="${esc(sym)}">${esc(sym)}</button>`);
+      }
+      return `<li><span class="itag itag-${it.kind.toLowerCase()}">${esc(it.kind)}</span><span>${t}</span></li>`;
+    })
     .join('');
 }
 
@@ -526,6 +547,12 @@ function wire() {
     const tr = e.target.closest('tbody tr[data-sym]');
     if (tr) openDetail(tr.dataset.sym);
   });
+  $('#insights').addEventListener('click', (e) => {
+    const b = e.target.closest('.symlink');
+    if (b) openDetail(b.dataset.sym);
+  });
+  $('#insights').addEventListener('toggle', (e) => LS.set('insightsOpen', e.currentTarget.open));
+  if (LS.get('insightsOpen', true) === false) $('#insights').open = false;
   $('#d-close').addEventListener('click', () => $('#detail').close());
   $('#detail').addEventListener('click', (e) => { if (e.target.id === 'detail') $('#detail').close(); });
   $('#btn-settings').addEventListener('click', () => openSettings());

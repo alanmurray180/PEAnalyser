@@ -31,6 +31,16 @@ Toggles on the dashboard:
 - **Multiples vs "Now vs point"**: shows how much dearer or cheaper today's multiple is than at each date.
 - **Point-in-time EPS vs Current EPS**: "Current EPS" applies today's EPS to each historical price, so it answers "what multiple would a return to that price imply?"
 
+**Key observations** panel (above the controls): rules-based commentary computed in the browser from the live data. It covers:
+- the basket's forward PE against each reference date;
+- where stocks sit in their 52-week multiple range;
+- whether the move since the latest reference date (at least 90 days old) came from earnings or from re-rating, and which stocks re-rated most;
+- forward-PE outliers against the median;
+- multiples that rely on steep expected growth, and stocks where consensus expects earnings to fall;
+- ETF levels, big daily moves and data caveats.
+
+It always uses point-in-time EPS and ignores the view toggles. Symbols in the text open the detail view.
+
 Click a row to see the weekly PE history chart, the quarterly EPS used (actual or consensus) and, for ETFs, the holdings.
 
 ## Setup
