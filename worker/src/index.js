@@ -34,13 +34,16 @@ const sameStr = (a, b) => {
 
 // DASHBOARD_TOKEN: full access. READ_TOKEN (optional): GET-only, for scheduled tasks and other readers;
 // may also be passed as ?token= for tools that cannot set headers.
+// Returns true, false (no/wrong token) or 'read-only' (valid READ_TOKEN used for a change).
 function authorised(env, req, url, path) {
   if (!env.DASHBOARD_TOKEN) return true;
   const h = req.headers.get('Authorization') || '';
   const tok = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
   if (sameStr(tok, env.DASHBOARD_TOKEN)) return true;
-  if (!env.READ_TOKEN || req.method !== 'GET' || path === '/api/avcheck') return false;
-  return sameStr(tok, env.READ_TOKEN) || sameStr((url.searchParams.get('token') || '').trim(), env.READ_TOKEN);
+  if (!env.READ_TOKEN) return false;
+  const isReader = sameStr(tok, env.READ_TOKEN) || (req.method === 'GET' && sameStr((url.searchParams.get('token') || '').trim(), env.READ_TOKEN));
+  if (!isReader) return false;
+  return req.method === 'GET' && path !== '/api/avcheck' ? true : 'read-only';
 }
 
 async function liveQuotes(env, symbols) {
@@ -95,7 +98,9 @@ export default {
     const path = url.pathname.replace(/\/+$/, '');
     if (path === '' || path === '/api/health') return json({ ok: true, service: 'pe-analyser' }, 200, cors);
     if (!path.startsWith('/api/')) return json({ error: 'not found' }, 404, cors);
-    if (!authorised(env, req, url, path)) return json({ error: 'unauthorised' }, 401, cors);
+    const auth = authorised(env, req, url, path);
+    if (auth === 'read-only') return json({ error: 'read-only token', detail: 'This is the read-only token. Changes need the full DASHBOARD_TOKEN.' }, 403, cors);
+    if (!auth) return json({ error: 'unauthorised' }, 401, cors);
 
     try {
       if (req.method === 'GET' && path === '/api/dashboard') return json(await dashboard(env, ctx), 200, cors);

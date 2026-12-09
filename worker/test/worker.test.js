@@ -98,8 +98,11 @@ test('full refresh cycle then dashboard API', async () => {
   // read-only token: GET via header or ?token=, never writes or avcheck
   assert.equal((await worker.fetch(new Request('https://w/api/dashboard', { headers: { Authorization: 'Bearer reader' } }), env, ctx)).status, 200);
   assert.equal((await worker.fetch(new Request('https://w/api/status?token=reader'), env, ctx)).status, 200);
-  assert.equal((await worker.fetch(new Request('https://w/api/avcheck?token=reader'), env, ctx)).status, 401);
-  assert.equal((await worker.fetch(new Request('https://w/api/refresh', { method: 'POST', headers: { Authorization: 'Bearer reader' } }), env, ctx)).status, 401);
+  assert.equal((await worker.fetch(new Request('https://w/api/avcheck?token=reader'), env, ctx)).status, 403);
+  const ro = await worker.fetch(new Request('https://w/api/basket', { method: 'POST', headers: { Authorization: 'Bearer reader' }, body: '{"symbol":"ZZZ"}' }), env, ctx);
+  assert.equal(ro.status, 403);
+  assert.equal((await ro.json()).error, 'read-only token');
+  assert.equal((await worker.fetch(new Request('https://w/api/avcheck', { headers: { Authorization: 'Bearer reader' } }), env, ctx)).status, 403);
   assert.equal((await worker.fetch(new Request('https://w/api/dashboard?token=secret'), env, ctx)).status, 401);
 
   const res = await worker.fetch(new Request('https://w/api/dashboard', { headers: { Authorization: 'Bearer secret', Origin: 'https://example.github.io' } }), env, ctx);

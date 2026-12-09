@@ -62,6 +62,10 @@ async function api(path, init = {}) {
   });
   if (res.status === 401) { openSettings('Access token required or incorrect.'); throw new Error('unauthorised'); }
   const body = await res.json().catch(() => ({}));
+  if (res.status === 403 && body.error === 'read-only token') {
+    openSettings('This browser has the read-only token: it can view but not change the basket or dates. Enter the full DASHBOARD_TOKEN to make changes.');
+    throw new Error('read-only token');
+  }
   if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
   return body;
 }
