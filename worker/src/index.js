@@ -6,6 +6,8 @@ import { loadConfig, saveConfig, loadState, kvGet, runRefresh, rebuildBase, symb
 import { Budget, fetchQuotes, avDiagnose } from './providers.js';
 import { mergeLive } from './calc.js';
 import { canonSymbol, isoDate, todayISO } from './util.js';
+// Shared with the dashboard page so the API and the page give the same commentary.
+import { buildInsights } from '../../site/insights.js';
 
 let quoteCache = { at: 0, key: '', data: null, notes: [] };
 
@@ -75,8 +77,15 @@ async function dashboard(env, ctx) {
     return merged;
   });
   const pending = rows.filter((r) => r.status !== 'ok').length;
+  let insights = [];
+  try {
+    insights = buildInsights({ rows, events: base.events }).map((i) => ({ kind: i.kind, text: i.text, symbols: [...new Set(i.syms)] }));
+  } catch (e) {
+    insights = [{ kind: 'Data', text: 'Commentary unavailable: ' + e.message, symbols: [] }];
+  }
   return {
     generatedAt: Date.now(),
+    insights,
     baseBuiltAt: base.builtAt,
     quotesAt: q.at,
     quoteNotes: q.notes,

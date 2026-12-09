@@ -103,7 +103,7 @@ If actuals and estimates end up coming from different providers, the row is flag
 
 | Method | Path | |
 |---|---|---|
-| GET | `/api/dashboard` | Snapshot merged with live quotes |
+| GET | `/api/dashboard` | Snapshot merged with live quotes, plus `insights[]` (`kind`, `text`, `symbols`): the same commentary as the Key observations panel |
 | GET | `/api/symbol/:sym` | PE history, quarters, holdings |
 | GET | `/api/config` / `/api/status` | Basket, events / fetch state and last run log |
 | POST | `/api/basket` `{symbol, type?}` | Add a symbol (`type`: `stock` or `etf`; auto-detected if omitted) |

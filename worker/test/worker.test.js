@@ -109,6 +109,7 @@ test('full refresh cycle then dashboard API', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://example.github.io');
   const d = await res.json();
+  assert.ok(Array.isArray(d.insights) && d.insights.every((i) => i.kind && typeof i.text === 'string' && Array.isArray(i.symbols)), JSON.stringify(d.insights));
   const aaa = d.rows.find((r) => r.symbol === 'AAA');
   const etf = d.rows.find((r) => r.symbol === 'ETF1');
 
